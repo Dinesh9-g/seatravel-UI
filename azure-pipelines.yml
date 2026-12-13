@@ -1,0 +1,99 @@
+
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  nodeVersion: '20.x'
+  azureServiceConnection: 'webtravel'
+  storageAccount: 'seatravel'
+  containerName: '$web'
+
+steps:
+
+# 1. Checkout source code
+- checkout: self
+  clean: true
+
+# 2. Install Node.js
+- task: NodeTool@0
+  displayName: 'Install Node.js'
+  inputs:
+    versionSpec: '$(nodeVersion)'
+
+# 3. Verify Node and npm versions
+- script: |
+    node --version
+    npm --version
+  displayName: 'Check Node and npm versions'
+
+# 4. Install dependencies
+- script: |
+    npm ci
+  displayName: 'Install Dependencies'
+
+# 5. Fix executable permission
+- script: |
+    chmod +x node_modules/.bin/react-scripts
+    test -x node_modules/.bin/react-scripts
+  displayName: 'Set React Scripts Permission'
+
+# 6. Build React application
+- script: |
+    npm run build
+  displayName: 'Build React Application'
+
+# 7. Verify build output
+- script: |
+    if [ ! -f "build/index.html" ]; then
+      echo "ERROR: build/index.html not found"
+      exit 1
+    fi
+
+    echo "React build completed successfully"
+    ls -la build/
+  displayName: 'Verify Build Output'
+
+# 8. Deploy to Azure Storage Static Website
+- task: AzureCLI@2
+  displayName: 'Deploy to Azure Storage'
+  inputs:
+    azureSubscription: '$(azureServiceConnection)'
+    scriptType: 'bash'
+    scriptLocation: 'inlineScript'
+    inlineScript: |
+      echo "Uploading React build to Azure Storage..."
+
+      az storage blob upload-batch \
+        --account-name "$(storageAccount)" \
+        --destination "$(containerName)" \
+        --source "$(Build.SourcesDirectory)/build" \
+        --auth-mode login \
+        --overwrite true
+
+      if [ $? -ne 0 ]; then
+        echo "ERROR: Azure Storage deployment failed"
+        exit 1
+      fi
+
+      echo "Deployment completed successfully"
+
+# 9. Verify uploaded files
+- task: AzureCLI@2
+  displayName: 'Verify Azure Deployment'
+  inputs:
+    azureSubscription: '$(azureServiceConnection)'
+    scriptType: 'bash'
+    scriptLocation: 'inlineScript'
+    inlineScript: |
+      az storage blob exists \
+        --account-name "$(storageAccount)" \
+        --container-name "$(containerName)" \
+        --name "index.html" \
+        --auth-mode login \
+        --query exists \
+        --output tsv
