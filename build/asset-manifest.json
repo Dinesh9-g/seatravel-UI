@@ -1,0 +1,26 @@
+{
+  "files": {
+    "main.css": "/static/css/main.e6fd5fe2.css",
+    "main.js": "/static/js/main.b66a238f.js",
+    "static/js/453.474dad4f.chunk.js": "/static/js/453.474dad4f.chunk.js",
+    "static/media/table-with-cheese-plate-pate.jpg": "/static/media/table-with-cheese-plate-pate.bd482b6849c3150115b9.jpg",
+    "static/media/blue-villa-beautiful-sea-hotel.jpg": "/static/media/blue-villa-beautiful-sea-hotel.33a1df09b0b73bba3042.jpg",
+    "static/media/speed-boat-andaman.jpg": "/static/media/speed-boat-andaman.9e1f94f339287d1ee8f9.jpg",
+    "static/media/generated-boat-picture.jpg": "/static/media/generated-boat-picture.56ae8223a8447e62eb59.jpg",
+    "static/media/yacht-sea-sunset.jpg": "/static/media/yacht-sea-sunset.7471c743c5ab03feb278.jpg",
+    "static/media/arborek-island-atoll.jpg": "/static/media/arborek-island-atoll.09e2c5bbd92c89477e0a.jpg",
+    "static/media/luxurious-cruise-ship.jpg": "/static/media/luxurious-cruise-ship.5c2e1e52ca278a852597.jpg",
+    "static/media/luxury-bedroom.jpg": "/static/media/luxury-bedroom.5854ab6723ce5f8efa64.jpg",
+    "static/media/watching-dolphins-swim.jpg": "/static/media/watching-dolphins-swim.14a56172d7f042ed2e22.jpg",
+    "static/media/rock-band.jpg": "/static/media/rock-band.23de13e989a3935602de.jpg",
+    "static/media/customer.jpg": "/static/media/customer.deef45bc1825a633365d.jpg",
+    "index.html": "/index.html",
+    "main.e6fd5fe2.css.map": "/static/css/main.e6fd5fe2.css.map",
+    "main.b66a238f.js.map": "/static/js/main.b66a238f.js.map",
+    "453.474dad4f.chunk.js.map": "/static/js/453.474dad4f.chunk.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.e6fd5fe2.css",
+    "static/js/main.b66a238f.js"
+  ]
+}
