@@ -11,7 +11,6 @@ variables:
   nodeVersion: '20.x'
   azureServiceConnection: 'webtravel'
   storageAccount: 'seatravel'
-  containerName: '$web'
 
 steps:
 
@@ -19,46 +18,57 @@ steps:
 - checkout: self
   clean: true
 
-# 2. Install Node.js
+# 2. Install Node.js 20
 - task: NodeTool@0
-  displayName: 'Install Node.js'
+  displayName: 'Install Node.js 20'
   inputs:
     versionSpec: '$(nodeVersion)'
 
-# 3. Verify Node and npm versions
+# 3. Verify Node.js and npm
 - script: |
+    echo "Checking Node.js and npm versions"
     node --version
     npm --version
-  displayName: 'Check Node and npm versions'
+  displayName: 'Verify Node and npm'
 
-# 4. Install dependencies
+# 4. Install project dependencies
 - script: |
+    echo "Installing npm dependencies"
     npm ci
   displayName: 'Install Dependencies'
 
-# 5. Fix executable permission
+# 5. Verify React Scripts
 - script: |
     chmod +x node_modules/.bin/react-scripts
     test -x node_modules/.bin/react-scripts
-  displayName: 'Set React Scripts Permission'
+    echo "React Scripts is executable"
+  displayName: 'Verify React Scripts'
 
 # 6. Build React application
 - script: |
+    echo "Building React application"
     npm run build
   displayName: 'Build React Application'
 
 # 7. Verify build output
 - script: |
-    if [ ! -f "build/index.html" ]; then
-      echo "ERROR: build/index.html not found"
+    echo "Checking React build output"
+
+    if [ ! -d "build" ]; then
+      echo "ERROR: Build directory not found"
       exit 1
     fi
 
-    echo "React build completed successfully"
+    if [ ! -f "build/index.html" ]; then
+      echo "ERROR: index.html not found"
+      exit 1
+    fi
+
+    echo "Build files:"
     ls -la build/
   displayName: 'Verify Build Output'
 
-# 8. Deploy to Azure Storage Static Website
+# 8. Login and upload files to Azure Storage
 - task: AzureCLI@2
   displayName: 'Deploy to Azure Storage'
   inputs:
@@ -66,23 +76,37 @@ steps:
     scriptType: 'bash'
     scriptLocation: 'inlineScript'
     inlineScript: |
-      echo "Uploading React build to Azure Storage..."
+      set -e
 
-      az storage blob upload-batch \
-        --account-name "$(storageAccount)" \
-        --destination "$(containerName)" \
-        --source "$(Build.SourcesDirectory)/build" \
-        --auth-mode login \
-        --overwrite true
+      STORAGE_ACCOUNT="seatravel"
+      CONTAINER='$web'
+      SOURCE="$(Build.SourcesDirectory)/build"
 
-      if [ $? -ne 0 ]; then
-        echo "ERROR: Azure Storage deployment failed"
+      echo "Starting Azure Storage deployment"
+      echo "Storage Account: $STORAGE_ACCOUNT"
+      echo "Container: $CONTAINER"
+      echo "Source: $SOURCE"
+
+      if [ ! -d "$SOURCE" ]; then
+        echo "ERROR: Build directory not found"
         exit 1
       fi
 
-      echo "Deployment completed successfully"
+      if [ ! -f "$SOURCE/index.html" ]; then
+        echo "ERROR: index.html not found"
+        exit 1
+      fi
 
-# 9. Verify uploaded files
+      az storage blob upload-batch \
+        --account-name "$STORAGE_ACCOUNT" \
+        --destination "$CONTAINER" \
+        --source "$SOURCE" \
+        --auth-mode login \
+        --overwrite true
+
+      echo "Azure Storage upload completed"
+
+# 9. Verify uploaded index.html
 - task: AzureCLI@2
   displayName: 'Verify Azure Deployment'
   inputs:
@@ -90,10 +114,23 @@ steps:
     scriptType: 'bash'
     scriptLocation: 'inlineScript'
     inlineScript: |
-      az storage blob exists \
-        --account-name "$(storageAccount)" \
-        --container-name "$(containerName)" \
+      set -e
+
+      echo "Checking uploaded index.html"
+
+      RESULT=$(az storage blob exists \
+        --account-name "seatravel" \
+        --container-name '$web' \
         --name "index.html" \
         --auth-mode login \
         --query exists \
-        --output tsv
+        --output tsv)
+
+      echo "index.html exists: $RESULT"
+
+      if [ "$RESULT" != "true" ]; then
+        echo "ERROR: index.html deployment verification failed"
+        exit 1
+      fi
+
+      echo "Deployment verification successful"
