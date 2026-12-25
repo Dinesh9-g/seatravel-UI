@@ -2,43 +2,40 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import '../components/Css/MyAccount.css';
 
-const MyAccount = ({ bookings, voyages, users, currentUser, loginUser, addUser }) => {
+const MyAccount = ({ bookings, voyages, users, currentUser, loginUser, addUser, cancelBooking }) => {
   const [activeTab, setActiveTab] = useState('bookings');
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [registerForm, setRegisterForm] = useState({ name: '', email: '', password: '' });
   const [showRegister, setShowRegister] = useState(false);
+  const [authError, setAuthError] = useState('');
 
-  const userBookings = currentUser 
-    ? bookings.filter(b => b.userId === currentUser.id)
+  const userBookings = currentUser
+    ? bookings.filter((booking) => {
+        const bookingUserId = booking.userId || booking.user?.id || booking.user?._id;
+        return String(bookingUserId) === String(currentUser.id);
+      })
     : [];
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
+    setAuthError('');
     
     if (!loginForm.email || !loginForm.password) {
       alert('Please fill in all fields');
       return;
     }
 
-    const existingUser = users.find(user => user.email === loginForm.email);
-
-    const user = existingUser || {
-      id: Date.now(),
-      name: 'Guest User',
-      email: loginForm.email,
-      role: 'user'
-    };
-
-    if (!existingUser) {
-      addUser(user);
+    try {
+      await loginUser(loginForm);
+      setLoginForm({ email: '', password: '' });
+    } catch (err) {
+      setAuthError(err.message);
     }
-
-    loginUser(user);
-    setLoginForm({ email: '', password: '' });
   };
 
-  const handleRegister = (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
+    setAuthError('');
     
     if (!registerForm.name || !registerForm.email || !registerForm.password) {
       alert('Please fill in all fields');
@@ -50,24 +47,20 @@ const MyAccount = ({ bookings, voyages, users, currentUser, loginUser, addUser }
       return;
     }
 
-    const newUser = {
-      id: Date.now(),
-      name: registerForm.name,
-      email: registerForm.email,
-      password: registerForm.password,
-      role: 'user'
-    };
-
-    addUser(newUser);
-    loginUser(newUser);
-    setRegisterForm({ name: '', email: '', password: '' });
-    setShowRegister(false);
+    try {
+      await addUser(registerForm);
+      setRegisterForm({ name: '', email: '', password: '' });
+      setShowRegister(false);
+    } catch (err) {
+      setAuthError(err.message);
+    }
   };
 
   if (!currentUser) {
     return (
       <div className="auth-container">
         <div className="auth-forms">
+          {authError && <p role="alert" style={{ color: '#b00020' }}>{authError}</p>}
           {!showRegister ? (
             <div className="login-form">
               <h2>👤 Login</h2>
@@ -203,8 +196,29 @@ const MyAccount = ({ bookings, voyages, users, currentUser, loginUser, addUser }
                       <p><strong>Departure:</strong> {voyage ? new Date(voyage.departure).toLocaleDateString() : 'N/A'}</p>
                       <p><strong>Cabin Type:</strong> {booking.cabinType}</p>
                       <p><strong>Number of Passengers:</strong> {booking.passengerCount}</p>
-                      <p><strong>Total Amount Paid:</strong> ${booking.totalPrice}</p>
+                      {booking.passengers?.length > 0 && (
+                        <p><strong>Passenger Names:</strong> {booking.passengers.map((passenger) => passenger.name).filter(Boolean).join(', ')}</p>
+                      )}
+                      <p><strong>Total Amount Paid:</strong> ₹{Number(booking.totalPrice).toLocaleString('en-IN')}</p>
                       <p><strong>Booked on:</strong> {new Date(booking.date).toLocaleDateString()}</p>
+                      {booking.status !== 'Cancelled' && (
+                        <button
+                          type="button"
+                          className="cta-button"
+                          onClick={async () => {
+                            if (window.confirm('Cancel this booking?')) {
+                              try {
+                                await cancelBooking(booking.id);
+                              } catch (err) {
+                                alert(err.message);
+                              }
+                            }
+                          }}
+                          style={{ backgroundColor: '#a94442', marginTop: '12px' }}
+                        >
+                          Cancel Booking
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -230,7 +244,7 @@ const MyAccount = ({ bookings, voyages, users, currentUser, loginUser, addUser }
               <label>Member Since</label>
               <input 
                 type="text" 
-                value={new Date(currentUser.id).toLocaleDateString()} 
+                value={currentUser.createdAt ? new Date(currentUser.createdAt).toLocaleDateString() : 'N/A'}
                 disabled 
               />
             </div>

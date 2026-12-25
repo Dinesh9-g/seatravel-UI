@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import '../components/Css/MyAccount.css';
 
-const Admin = ({ voyages, bookings, users = [] }) => {
+const Admin = ({ voyages, bookings, users = [], statistics = null }) => {
   const [activeTab, setActiveTab] = useState('bookings');
 
   return (
@@ -9,6 +9,27 @@ const Admin = ({ voyages, bookings, users = [] }) => {
       <div className="account-header">
         <h1>🛠️ Admin Dashboard</h1>
         <p>Manage voyages and bookings</p>
+      </div>
+
+      <div className="admin-stat-grid" style={{ marginBottom: '24px' }}>
+        <div className="admin-stat-card">
+          <h3>Total Bookings</h3>
+          <p style={{ fontSize: '28px', fontWeight: 'bold', color: '#1976d2' }}>
+            {statistics?.totalBookings ?? bookings.length}
+          </p>
+        </div>
+        <div className="admin-stat-card">
+          <h3>Registered Users</h3>
+          <p style={{ fontSize: '28px', fontWeight: 'bold', color: '#7b1fa2' }}>
+            {statistics?.totalUsers ?? users.length}
+          </p>
+        </div>
+        <div className="admin-stat-card">
+          <h3>Total Passengers</h3>
+          <p style={{ fontSize: '28px', fontWeight: 'bold', color: '#f57c00' }}>
+            {statistics?.totalPassengers ?? bookings.reduce((sum, booking) => sum + (booking.passengerCount || 0), 0)}
+          </p>
+        </div>
       </div>
 
       <div className="account-tabs">
@@ -47,8 +68,8 @@ const Admin = ({ voyages, bookings, users = [] }) => {
           {bookings.length === 0 ? (
             <p>No bookings yet.</p>
           ) : (
-            <div style={{ overflowX: 'auto', marginTop: '20px' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <div className="admin-table-wrap" style={{ marginTop: '20px' }}>
+              <table className="admin-table">
                 <thead>
                   <tr style={{ backgroundColor: '#f0f0f0', borderBottom: '2px solid #ddd' }}>
                     <th style={{ padding: '10px', textAlign: 'left' }}>Booking ID</th>
@@ -64,7 +85,8 @@ const Admin = ({ voyages, bookings, users = [] }) => {
                 </thead>
                 <tbody>
                   {bookings.map(booking => {
-                    const user = users.find(u => u.id === booking.userId) || {};
+                    const bookingUserId = booking.userId || booking.user?.id || booking.user?._id;
+                    const user = users.find(u => String(u.id) === String(bookingUserId)) || booking.user || {};
                     return (
                     <tr key={booking.id} style={{ borderBottom: '1px solid #eee' }}>
                       <td style={{ padding: '10px' }}>{booking.id}</td>
@@ -72,8 +94,13 @@ const Admin = ({ voyages, bookings, users = [] }) => {
                       <td style={{ padding: '10px' }}>{user.email || 'N/A'}</td>
                       <td style={{ padding: '10px' }}>{booking.voyageName}</td>
                       <td style={{ padding: '10px' }}>{booking.cabinType}</td>
-                      <td style={{ padding: '10px' }}>{booking.passengerCount}</td>
-                      <td style={{ padding: '10px' }}>${booking.totalPrice}</td>
+                      <td style={{ padding: '10px' }}>
+                        {booking.passengerCount}
+                        {booking.passengers?.length > 0 && (
+                          <div>{booking.passengers.map((passenger) => passenger.name).filter(Boolean).join(', ')}</div>
+                        )}
+                      </td>
+                      <td style={{ padding: '10px' }}>₹{Number(booking.totalPrice).toLocaleString('en-IN')}</td>
                       <td style={{ padding: '10px' }}>
                         <span style={{ 
                           padding: '4px 8px', 
@@ -103,8 +130,8 @@ const Admin = ({ voyages, bookings, users = [] }) => {
           {users.length === 0 ? (
             <p>No user accounts are registered yet.</p>
           ) : (
-            <div style={{ overflowX: 'auto', marginTop: '20px' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <div className="admin-table-wrap" style={{ marginTop: '20px' }}>
+              <table className="admin-table">
                 <thead>
                   <tr style={{ backgroundColor: '#f0f0f0', borderBottom: '2px solid #ddd' }}>
                     <th style={{ padding: '10px', textAlign: 'left' }}>User ID</th>
@@ -121,7 +148,7 @@ const Admin = ({ voyages, bookings, users = [] }) => {
                       <td style={{ padding: '10px' }}>{user.name}</td>
                       <td style={{ padding: '10px' }}>{user.email}</td>
                       <td style={{ padding: '10px' }}>{user.role || 'user'}</td>
-                      <td style={{ padding: '10px' }}>{new Date(user.id).toLocaleDateString()}</td>
+                      <td style={{ padding: '10px' }}>{user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -148,7 +175,7 @@ const Admin = ({ voyages, bookings, users = [] }) => {
                 <p><strong>Departure:</strong> {new Date(voyage.departure).toLocaleDateString()}</p>
                 <p><strong>Duration:</strong> {voyage.duration}</p>
                 <p><strong>Ports:</strong> {voyage.ports.join(' → ')}</p>
-                <p><strong>Base Price:</strong> ${voyage.price}</p>
+                <p><strong>Base Price:</strong> ₹{Number(voyage.price).toLocaleString('en-IN')}</p>
                 
                 <h4>Cabin Availability:</h4>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
@@ -159,7 +186,7 @@ const Admin = ({ voyages, bookings, users = [] }) => {
                       borderRadius: '4px'
                     }}>
                       <p><strong>{cabin.type}</strong></p>
-                      <p>Price: ${cabin.price}</p>
+                      <p>Price: ₹{Number(cabin.price).toLocaleString('en-IN')}</p>
                       <p>Available: {cabin.available}</p>
                       <p>Max Occupancy: {cabin.maxOccupancy}</p>
                     </div>
@@ -175,45 +202,25 @@ const Admin = ({ voyages, bookings, users = [] }) => {
         <div className="tab-content">
           <h2>Statistics</h2>
           
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px', marginTop: '20px' }}>
-            <div style={{ 
-              padding: '20px', 
-              backgroundColor: '#e3f2fd',
-              borderRadius: '5px',
-              textAlign: 'center'
-            }}>
+          <div className="admin-stat-grid" style={{ marginTop: '20px' }}>
+            <div className="admin-stat-card">
               <h3>Total Bookings</h3>
-              <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#1976d2' }}>{bookings.length}</p>
+              <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#1976d2' }}>{statistics?.totalBookings ?? bookings.length}</p>
             </div>
             
-            <div style={{ 
-              padding: '20px', 
-              backgroundColor: '#f3e5f5',
-              borderRadius: '5px',
-              textAlign: 'center'
-            }}>
+            <div className="admin-stat-card">
               <h3>Total Voyages</h3>
-              <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#7b1fa2' }}>{voyages.length}</p>
+              <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#7b1fa2' }}>{statistics?.totalVoyages ?? voyages.length}</p>
             </div>
             
-            <div style={{ 
-              padding: '20px', 
-              backgroundColor: '#e8f5e9',
-              borderRadius: '5px',
-              textAlign: 'center'
-            }}>
+            <div className="admin-stat-card">
               <h3>Total Revenue</h3>
               <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#388e3c' }}>
-                ${bookings.reduce((sum, b) => sum + (b.totalPrice || 0), 0)}
+                ₹{bookings.reduce((sum, b) => sum + (b.totalPrice || 0), 0).toLocaleString('en-IN')}
               </p>
             </div>
             
-            <div style={{ 
-              padding: '20px', 
-              backgroundColor: '#fff3e0',
-              borderRadius: '5px',
-              textAlign: 'center'
-            }}>
+            <div className="admin-stat-card">
               <h3>Total Passengers</h3>
               <p style={{ fontSize: '24px', fontWeight: 'bold', color: '#f57c00' }}>
                 {bookings.reduce((sum, b) => sum + (b.passengerCount || 0), 0)}

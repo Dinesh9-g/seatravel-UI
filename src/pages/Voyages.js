@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import VoyageCard from '../components/VoyageCard';
 import '../components/Css/Voyage.css';
 
@@ -8,7 +7,7 @@ const Voyages = ({ voyages }) => {
   const [priceFilter, setPriceFilter] = useState('all');
 
   const filteredVoyages = voyages.filter((voyage) => {
-    const durationNights = Number(voyage.duration);
+    const durationNights = parseInt(voyage.duration, 10);
     const voyagePrice = Number(voyage.price);
 
   
@@ -63,10 +62,10 @@ const Voyages = ({ voyages }) => {
             onChange={(e) => setPriceFilter(e.target.value)}
           >
             <option value="all">All Prices</option>
-            <option value="1000">Under  ₹36666</option>
-            <option value="2000">Under  ₹46666</option>
-            <option value="3000">Under  ₹56666</option>
-            <option value="3000+">Above ₹66666</option>
+            <option value="1000">Under ₹1,000</option>
+            <option value="2000">Under ₹2,000</option>
+            <option value="3000">Under ₹3,000</option>
+            <option value="3000+">Above ₹3,000</option>
           </select>
         </div>
 
@@ -83,21 +82,6 @@ const Voyages = ({ voyages }) => {
           )}
         </div>
 
-        {/* Navigation Buttons */}
-        <div className="action-buttons">
-          <Link to="/passengerForm" className="action-button">
-            🧍 Passenger Form
-          </Link>
-          <Link to="/paymentForm" className="action-button">
-            💳 Payment Form
-          </Link>
-          <Link to="/admin" className="action-button">
-            🛠️ Admin
-          </Link>
-          {/* <Link to="/bookingsteps" className="action-button">
-            📘 Booking Steps
-          </Link> */}
-        </div>
       </section>
     </>
   );

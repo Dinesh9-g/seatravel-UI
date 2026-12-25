@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
@@ -8,101 +8,90 @@ import Voyages from './pages/Voyages';
 import Booking from './pages/Booking';
 import MyAccount from './pages/MyAccount';
 import Admin from './pages/Admin';
-import { initialVoyages, initialBookings, initialUsers } from './voyages';
+import AdminLogin from './pages/AdminLogin';
+import { api } from './services/api';
 
 function App() {
   const [voyages, setVoyages] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [users, setUsers] = useState([]);
+  const [adminStats, setAdminStats] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
+  const [error, setError] = useState('');
 
-  // Initialize data from localStorage or use initial data
-  useEffect(() => {
-    const storedVoyages = localStorage.getItem('voyages');
-    const storedBookings = localStorage.getItem('bookings');
-    const storedUsers = localStorage.getItem('users');
-    const storedCurrentUser = localStorage.getItem('currentUser');
-
-    setVoyages(storedVoyages ? JSON.parse(storedVoyages) : initialVoyages);
-    setBookings(storedBookings ? JSON.parse(storedBookings) : initialBookings);
-    setUsers(storedUsers ? JSON.parse(storedUsers) : initialUsers);
-    setCurrentUser(storedCurrentUser ? JSON.parse(storedCurrentUser) : null);
+  const loadBookings = useCallback(async () => {
+    try {
+      setBookings(await api.getBookings());
+    } catch (err) {
+      setError(err.message);
+    }
   }, []);
 
-  // Persist data to localStorage whenever it changes
   useEffect(() => {
-    if (voyages.length > 0) {
-      localStorage.setItem('voyages', JSON.stringify(voyages));
+    api.seedVoyages()
+      .catch(() => null)
+      .then(() => api.getVoyages())
+      .then(setVoyages)
+      .catch((err) => setError(err.message));
+    const storedUser = localStorage.getItem('seaTravelUser');
+    const token = localStorage.getItem('seaTravelToken');
+    if (storedUser && token) {
+      const restoredUser = JSON.parse(storedUser);
+      setCurrentUser(restoredUser);
     }
-  }, [voyages]);
+  }, []);
 
   useEffect(() => {
-    localStorage.setItem('bookings', JSON.stringify(bookings));
-  }, [bookings]);
-
-  useEffect(() => {
-    if (users.length > 0) {
-      localStorage.setItem('users', JSON.stringify(users));
+    if (!currentUser) return;
+    loadBookings();
+    if (currentUser.role === 'admin') {
+      api.getUsers().then(setUsers).catch((err) => setError(err.message));
+      api.getStatistics().then(setAdminStats).catch((err) => setError(err.message));
     }
-  }, [users]);
+  }, [currentUser, loadBookings]);
 
-  useEffect(() => {
-    if (currentUser) {
-      localStorage.setItem('currentUser', JSON.stringify(currentUser));
-    } else {
-      localStorage.removeItem('currentUser');
-    }
-  }, [currentUser]);
-
-  const loginUser = (user) => {
-    setCurrentUser(user);
+  const loginUser = async (credentials) => {
+    const result = await api.login(credentials);
+    localStorage.setItem('seaTravelToken', result.token);
+    localStorage.setItem('seaTravelUser', JSON.stringify(result.user));
+    setCurrentUser(result.user);
   };
 
-  const addUser = (user) => {
-    setUsers(prevUsers => {
-      const exists = prevUsers.some(existingUser => existingUser.email === user.email);
-      if (exists) {
-        return prevUsers;
-      }
-      return [...prevUsers, user];
-    });
-    setCurrentUser(user);
+  const addUser = async (data) => {
+    const result = await api.register(data);
+    localStorage.setItem('seaTravelToken', result.token);
+    localStorage.setItem('seaTravelUser', JSON.stringify(result.user));
+    setCurrentUser(result.user);
   };
 
   const logoutUser = () => {
+    localStorage.removeItem('seaTravelToken');
+    localStorage.removeItem('seaTravelUser');
     setCurrentUser(null);
+    setBookings([]);
+    setUsers([]);
+    setAdminStats(null);
+    setError('');
   };
 
-  const addBooking = (booking) => {
-    // Add the booking
-    setBookings(prevBookings => [...prevBookings, booking]);
-    
-    // Update cabin availability when booking is confirmed
-    setVoyages(prevVoyages =>
-      prevVoyages.map(voyage => {
-        if (voyage.id === booking.voyageId) {
-          const updatedCabins = voyage.cabins.map(cabin => {
-            if (cabin.type === booking.cabinType) {
-              return { 
-                ...cabin, 
-                available: Math.max(0, cabin.available - 1) 
-              };
-            }
-            return cabin;
-          });
-          return { ...voyage, cabins: updatedCabins };
-        }
-        return voyage;
-      })
-    );
+  const addBooking = async (booking) => {
+    const created = await api.createBooking(booking);
+    await loadBookings();
+    const refreshed = await api.getVoyages();
+    setVoyages(refreshed);
+    return created;
   };
 
-  const addVoyage = (voyage) => {
-    const newVoyage = {
-      ...voyage,
-      id: voyages.length > 0 ? Math.max(...voyages.map(v => v.id)) + 1 : 1
-    };
-    setVoyages([...voyages, newVoyage]);
+  const cancelBooking = async (bookingId) => {
+    await api.cancelBooking(bookingId);
+    await loadBookings();
+    setVoyages(await api.getVoyages());
+  };
+
+  const addVoyage = async (voyage) => {
+    const created = await api.createVoyage(voyage);
+    setVoyages((current) => [...current, created]);
+    return created;
   };
 
   return (
@@ -110,6 +99,7 @@ function App() {
       <ScrollToTop />
       <div className="App">
         <Header currentUser={currentUser} logoutUser={logoutUser} />
+        {error && <div role="alert" style={{ padding: '12px', textAlign: 'center', color: '#b00020' }}>{error}</div>}
         <main>
           <Routes>
             <Route path="/" element={<Home voyages={voyages} />} />
@@ -134,19 +124,29 @@ function App() {
                   currentUser={currentUser} 
                   loginUser={loginUser} 
                   addUser={addUser} 
+                  cancelBooking={cancelBooking}
                 />
               } 
             />
             <Route 
               path="/admin" 
               element={
-                <Admin 
-                  voyages={voyages} 
-                  bookings={bookings}
-                  users={users}
-                  addVoyage={addVoyage} 
-                />
+                currentUser?.role === 'admin' ? (
+                  <Admin 
+                    voyages={voyages} 
+                    bookings={bookings}
+                    users={users}
+                    statistics={adminStats}
+                    addVoyage={addVoyage} 
+                  />
+                ) : (
+                  <Navigate to="/admin-login" replace />
+                )
               } 
+            />
+            <Route
+              path="/admin-login"
+              element={<AdminLogin loginUser={loginUser} currentUser={currentUser} />}
             />
           </Routes>
         </main>

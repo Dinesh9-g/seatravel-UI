@@ -5,39 +5,12 @@ import image1 from '../Images/arborek-island-atoll.jpg';
 import image2 from '../Images/table-with-cheese-plate-pate.jpg';
 import image3 from '../Images/rock-band.jpg';
 import image4 from '../Images/customer.jpg';
-import Image5 from '../Images/speed-boat-andaman.jpg';
-import Image6 from '../Images/watching-dolphins-swim.jpg';
-import Image8 from '../Images/generated-boat-picture.jpg';
 import Lottie from "lottie-react";
 import anime from "../Images/ship is sailing.json";
+import { voyageImage } from "../services/voyageImages";
 
 const Home = ({ voyages }) => {
-  const featuredTrips = [
-    {
-      id: 1,
-      image: Image5,
-      title: "Andaman Adventure",
-      duration: "7 nights",
-      price: "$1000",
-      link: "/voyages"
-    },
-    {
-      id: 2,
-      image: Image6,
-      title: "Dolphin Discovery",
-      duration: "5 nights",
-      price: "$2000",
-      link: "/voyages"
-    },
-    {
-      id: 3,
-      image: Image8,
-      title: "Sunset Luxury Cruise",
-      duration: "3 nights",
-      price: "$3000",
-      link: "/voyages"
-    }
-  ];
+  const featuredTrips = voyages.slice(0, 3);
 
   return (
     <>
@@ -62,11 +35,11 @@ const Home = ({ voyages }) => {
         <div className="voyage-gallery">
           {featuredTrips.map(trip => (
             <div className="voyage-card" key={trip.id}>
-              <img src={trip.image} alt={trip.title} className="voyage-image" />
+              <img src={voyageImage(trip.image)} alt={trip.title} className="voyage-image" />
               <div className="voyage-caption">
                 <h3>{trip.title}</h3>
-                <p>{trip.duration} from {trip.price}</p>
-                <Link to={trip.link} className="btn-small">View Details</Link>
+                <p>{trip.duration} from ₹{Number(trip.price).toLocaleString('en-IN')}</p>
+                <Link to="/booking" className="btn-small">View Details</Link>
               </div>
             </div>
           ))}

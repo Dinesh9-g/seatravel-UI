@@ -22,7 +22,7 @@ const PaymentForm = ({ voyage, cabin, passengerCount, onSubmit, onBack }) => {
     );
   }
 
-  const totalPrice =  passengerCount;
+  const totalPrice = cabin.price * passengerCount;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -69,11 +69,11 @@ const PaymentForm = ({ voyage, cabin, passengerCount, onSubmit, onBack }) => {
 
     setIsProcessing(true);
     
-    // Simulate payment processing
-    setTimeout(() => {
-      setIsProcessing(false);
-      onSubmit({ ...paymentData, paymentMode, totalPrice });
-    }, 1500);
+    onSubmit({
+      paymentMode,
+      lastFour: paymentMode === 'card' ? paymentData.cardNumber.slice(-4) : '',
+      totalPrice
+    }).finally(() => setIsProcessing(false));
   };
 
 
@@ -85,8 +85,8 @@ const PaymentForm = ({ voyage, cabin, passengerCount, onSubmit, onBack }) => {
         <p><strong>Voyage:</strong> {voyage.title}</p>
         <p><strong>Cabin:</strong> {cabin.type}</p>
         <p><strong>Number of Passengers:</strong> {passengerCount}</p>
-        <p><strong>Price per person:</strong> ${cabin.price}</p>
-        <p className="total-price"><strong>Total Amount:</strong> ${totalPrice}</p>
+        <p><strong>Price per person:</strong> ₹{cabin.price.toLocaleString('en-IN')}</p>
+        <p className="total-price"><strong>Total Amount:</strong> ₹{totalPrice.toLocaleString('en-IN')}</p>
       </div>
 
       <form onSubmit={handleSubmit}>
@@ -192,7 +192,7 @@ const PaymentForm = ({ voyage, cabin, passengerCount, onSubmit, onBack }) => {
             className="cta-button"
             disabled={isProcessing}
           >
-            {isProcessing ? 'Processing Payment...' : `Pay $${totalPrice}`}
+            {isProcessing ? 'Processing Payment...' : `Pay ₹${totalPrice.toLocaleString('en-IN')}`}
           </button>
         </div>
         

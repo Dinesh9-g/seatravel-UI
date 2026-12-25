@@ -21,7 +21,7 @@ const CabinSelection = ({ voyage, onSelect }) => {
             onClick={() => onSelect(cabin.type)}
           >
             <h4>{cabin.type}</h4>
-            <p>${cabin.price} per person</p>
+            <p>₹{cabin.price.toLocaleString('en-IN')} per person</p>
             <p>{cabin.available} cabins remaining</p>
             <button className="select-cabin">Select</button>
           </div>

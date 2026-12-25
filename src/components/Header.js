@@ -1,6 +1,11 @@
 import { Link } from 'react-router-dom';
 import '../components/Css/Header.css';
 const Header = ({ currentUser, logoutUser }) => {
+  const handleLogout = () => {
+    logoutUser();
+    window.location.replace('/');
+  };
+
   return (
     <header>
       <nav>
@@ -11,10 +16,13 @@ const Header = ({ currentUser, logoutUser }) => {
           <li><Link to="/">Home</Link></li>
           <li><Link to="/voyages">Voyages</Link></li>
           <li><Link to="/booking">Book Now</Link></li>
+          {currentUser?.role === 'admin' && (
+            <li><Link to="/admin">Admin Dashboard</Link></li>
+          )}
           <li>
             {currentUser ? (
               <Link to="/my-account">
-                Welcome, {currentUser.name.split(' ')[0]}
+                Welcome, {(currentUser.name || 'User').split(' ')[0]}
               </Link>
             ) : (
               <Link to="/my-account">My Account</Link>
@@ -22,7 +30,7 @@ const Header = ({ currentUser, logoutUser }) => {
           </li>
           {currentUser && (
             <li>
-              <button onClick={logoutUser}>Logout</button>
+              <button type="button" onClick={handleLogout}>Logout</button>
             </li>
           )}
         </ul>

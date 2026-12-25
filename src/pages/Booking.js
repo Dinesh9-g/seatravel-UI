@@ -4,6 +4,7 @@ import CabinSelection from '../components/CabinSelection';
 import PassengerForm from '../components/PassengerForm';
 import PaymentForm from '../components/PaymentForm';
 import BookingSteps from '../components/BookingSteps';
+import { voyageImage } from '../services/voyageImages';
 import '../components/Css/Voyage.css';
 
 const Booking = ({ voyages, currentUser, addBooking }) => {
@@ -22,7 +23,7 @@ const Booking = ({ voyages, currentUser, addBooking }) => {
 
   // Filter logic
   const filteredVoyages = voyages.filter((voyage) => {
-    const duration = parseInt(voyage.duration);
+    const duration = parseInt(voyage.duration, 10);
     const price = Number(voyage.price);
 
     let durationMatch = true;
@@ -58,7 +59,7 @@ const Booking = ({ voyages, currentUser, addBooking }) => {
     setStep(4);
   };
 
-  const handlePaymentSubmit = (paymentInfo) => {
+  const handlePaymentSubmit = async (paymentInfo) => {
     setPaymentData(paymentInfo);
     
     if (!currentUser) {
@@ -67,23 +68,20 @@ const Booking = ({ voyages, currentUser, addBooking }) => {
       return;
     }
 
-    const booking = {
-      id: Date.now(),
-      userId: currentUser.id,
-      voyageId: selectedVoyage.id,
-      voyageName: selectedVoyage.title,
-      cabinType: selectedCabin.type,
-      cabinPrice: selectedCabin.price,
-      passengerCount: passengerData.length,
-      passengers: passengerData,
-      totalPrice: selectedCabin.price * passengerData.length,
-      payment: paymentInfo,
-      date: new Date().toISOString(),
-      status: 'Confirmed'
-    };
-    
-    addBooking(booking);
-    setStep(5);
+    try {
+      await addBooking({
+        voyageId: selectedVoyage.id,
+        cabinType: selectedCabin.type,
+        passengers: passengerData,
+        payment: {
+          method: paymentInfo.paymentMode,
+          lastFour: paymentInfo.cardNumber ? paymentInfo.cardNumber.slice(-4) : ''
+        }
+      });
+      setStep(5);
+    } catch (err) {
+      alert(err.message);
+    }
   };
 
   const renderStepContent = () => {
@@ -126,7 +124,7 @@ const Booking = ({ voyages, currentUser, addBooking }) => {
                   filteredVoyages.map((voyage) => (
                     <div key={voyage.id} className="voyage-card">
                       <img 
-                        src={voyage.image} 
+                        src={voyageImage(voyage.image)} 
                         alt={voyage.title}
                         className="voyage-image"
                         onError={(e) => {
@@ -141,7 +139,7 @@ const Booking = ({ voyages, currentUser, addBooking }) => {
                           <p><strong>⏱️ Duration:</strong> {voyage.duration}</p>
                           <p><strong>🚢 Ports:</strong> {voyage.ports.join(' → ')}</p>
                         </div>
-                        <p className="voyage-price"><strong>From ${voyage.price}</strong></p>
+                        <p className="voyage-price"><strong>From ₹{Number(voyage.price).toLocaleString('en-IN')}</strong></p>
                         <button 
                           className="cta-button"
                           onClick={() => handleVoyageSelect(voyage)}
@@ -186,7 +184,7 @@ const Booking = ({ voyages, currentUser, addBooking }) => {
             <div className="booking-info-summary">
               <p><strong>Voyage:</strong> {selectedVoyage.title}</p>
               <p><strong>Cabin Type:</strong> {selectedCabin.type}</p>
-              <p><strong>Price per person:</strong> ${selectedCabin.price}</p>
+              <p><strong>Price per person:</strong> ₹{selectedCabin.price.toLocaleString('en-IN')}</p>
             </div>
             <PassengerForm
               maxPassengers={Math.min(maxPassengers, selectedCabin.maxOccupancy)}
@@ -218,7 +216,7 @@ const Booking = ({ voyages, currentUser, addBooking }) => {
               <p><strong>Voyage:</strong> {selectedVoyage.title}</p>
               <p><strong>Cabin Type:</strong> {selectedCabin.type}</p>
               <p><strong>Passengers:</strong> {passengerData.length}</p>
-              <p><strong>Total Cost:</strong> ${selectedCabin.price * passengerData.length}</p>
+              <p><strong>Total Cost:</strong> ₹{(selectedCabin.price * passengerData.length).toLocaleString('en-IN')}</p>
               <p><strong>Confirmation Date:</strong> {new Date().toLocaleDateString()}</p>
             </div>
             <p style={{ marginTop: '20px', color: '#666' }}>
