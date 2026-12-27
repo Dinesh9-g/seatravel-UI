@@ -12,6 +12,10 @@ RUN npm install --no-audit --no-fund
 
 COPY . .
 
+# React environment variables must be supplied at build time.
+ARG REACT_APP_API_URL=https://webapp-123.azurewebsites.net
+ENV REACT_APP_API_URL=$REACT_APP_API_URL
+
 # FIX permissions issue (IMPORTANT)
 RUN chmod -R 755 node_modules/.bin
 

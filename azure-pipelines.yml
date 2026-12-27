@@ -44,7 +44,7 @@ steps:
 
 # 6. Build React application
 - script: |
-    npm run build
+    REACT_APP_API_URL="$(REACT_APP_API_URL)" npm run build
   displayName: 'Build React Application'
 
 # 7. Verify build output
