@@ -10,8 +10,10 @@ pool:
 variables:
   nodeVersion: '20.x'
   azureServiceConnection: 'webtravel'
-  storageAccount: 'seatravel'
+  # Storage account name used for the static website $web container.
+  storageAccount: 'YOUR_STORAGE_ACCOUNT_NAME'
   containerName: '$web'
+  frontendDirectory: '.'
 
 steps:
 
@@ -33,29 +35,31 @@ steps:
 
 # 4. Install dependencies
 - script: |
-    npm ci
+    cd "$(frontendDirectory)" && npm ci
   displayName: 'Install Dependencies'
 
 # 5. Fix executable permission
 - script: |
-    chmod +x node_modules/.bin/react-scripts
+    cd "$(frontendDirectory)" &&
+    chmod +x node_modules/.bin/react-scripts &&
     test -x node_modules/.bin/react-scripts
   displayName: 'Set React Scripts Permission'
 
 # 6. Build React application
 - script: |
+    cd "$(frontendDirectory)" &&
     REACT_APP_API_URL="$(REACT_APP_API_URL)" npm run build
   displayName: 'Build React Application'
 
 # 7. Verify build output
 - script: |
-    if [ ! -f "build/index.html" ]; then
+    if [ ! -f "$(frontendDirectory)/build/index.html" ]; then
       echo "ERROR: build/index.html not found"
       exit 1
     fi
 
     echo "React build completed successfully"
-    ls -la build/
+    ls -la "$(frontendDirectory)/build/"
   displayName: 'Verify Build Output'
 
 # 8. Deploy to Azure Storage Static Website
@@ -71,7 +75,7 @@ steps:
       az storage blob upload-batch \
         --account-name "$(storageAccount)" \
         --destination "$(containerName)" \
-        --source "$(Build.SourcesDirectory)/build" \
+        --source "$(Build.SourcesDirectory)/$(frontendDirectory)/build" \
         --auth-mode login \
         --overwrite true
 
